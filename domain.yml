@@ -1,0 +1,74 @@
+version: "3.1"
+
+intents:
+  - greet
+  - goodbye
+  - search_resource
+  - select_option
+  - look_around
+entities:
+  - brand_model
+  - selected_item
+slots:
+  # 存储筛选过程中的候选ID列表
+  candidate_ids:
+    type: text
+    mappings:
+      - type: custom
+  selected_item:
+    type: text
+    mappings:
+      - type: from_entity
+        entity: selected_item
+  # 存储当前的选项映射 (例如 {"A": "天龙KL", "B": "天龙KC"})
+  current_menu_map:
+    type: any
+    mappings:
+      - type: custom
+  brand_model:
+    type: text
+    mappings:
+      - type: from_entity
+        entity: brand_model
+
+responses:
+  # --- 1. 欢迎语 (utter_greet) ---
+  # 技巧：混合使用随机文本 + 按钮，引导用户快速上手
+  utter_greet:
+    - text: |
+        👋 您好！我是您的**车辆电路图ID查询智能助手**。
+        
+        我可以帮您查找各品牌商用车的电路图、接线图ID。
+        您可以直接告诉我车型，例如：“**给我一张东风天龙电路图**”。
+     
+
+  # --- 2. 结束语 (utter_goodbye) ---
+  # 技巧：增加礼貌用语和服务的延续感
+  utter_goodbye:
+    - text: "👋 再见！如果您后续还有图需要查询，随时欢迎回来。"
+    - text: "祝您工作顺利！希望能帮到您，期待下次再见。🚗"
+
+  # --- 3. 默认回复/听不懂 (utter_default) ---
+  # 技巧：不要只说“听不懂”，要给出“示例”，降低用户挫败感
+  utter_default:
+    - text: |
+        🤔 抱歉，我好像没太听懂您的意思。
+        
+        我的强项是**查找车辆电路图 ID**。
+        您可以尝试简化您的关键词，例如：
+        👉 “三一”
+        👉 “东风天龙”
+        👉 “欧曼”
+    - text: |
+        😵 哎呀，这个问题把我难住了。
+        
+        可能是我的词库还不够完善。建议您输入**具体的车型名称**或**部件名称**试试看？
+        例如：“给我一张东风天龙电路图”。
+
+actions:
+  - action_search_circuit
+  - action_handle_selection
+
+session_config:
+  session_expiration_time: 60
+  carry_over_slots_to_new_session: true

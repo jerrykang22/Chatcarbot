@@ -1,0 +1,53 @@
+# config.yml
+recipe: default.v1
+assistant_id: circuit_bot_v20k
+language: zh
+
+pipeline:
+  # 1. 分词器：使用结巴分词（Rasa处理中文的标准配置）
+  - name: JiebaTokenizer
+
+  # 2. 正则特征：辅助提取特定格式的型号
+  - name: RegexFeaturizer
+
+  # 3. 词法句法特征
+  - name: LexicalSyntacticFeaturizer
+
+  # 4. 词袋模型（针对您的2万条数据，这是核心特征提取器）
+  # 它可以精准捕捉“三一”、“SY75”、“仪表”等行业术语
+  - name: CountVectorsFeaturizer
+  # 5. 字符级特征（增强对未见过的型号拼写的鲁棒性）
+  - name: CountVectorsFeaturizer
+    analyzer: char_wb
+    min_ngram: 1
+    max_ngram: 4
+
+  # 6. 核心分类器：DIET
+  # 针对大数据集，我们适当增加了模型的容量（Hidden Layers）
+  - name: DIETClassifier
+    epochs: 100
+    constrain_similarities: true
+    embedding_dimension: 20
+    hidden_layer_sizes:
+      text: [256, 128]
+
+  # 7. 辅助组件
+  - name: EntitySynonymMapper
+  - name: ResponseSelector
+    epochs: 100
+
+  # 8. 兜底策略
+  - name: FallbackClassifier
+    threshold: 0.6
+    ambiguity_threshold: 0.1
+
+policies:
+  - name: MemoizationPolicy
+  - name: RulePolicy
+    core_fallback_threshold: 0.4
+    core_fallback_action_name: "action_default_fallback"
+    enable_fallback_prediction: True
+  - name: TEDPolicy
+    max_history: 5
+    epochs: 100
+    constrain_similarities: true

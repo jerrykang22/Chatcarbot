@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>车辆电路图ID查询智能助手</title>
+    <style>
+        :root {
+            --primary-color: #007bff;
+            --bg-color: #f4f7f6;
+            --chat-bg: #ffffff;
+            --user-msg-bg: #007bff;
+            --bot-msg-bg: #e9ecef;
+        }
+
+        body {
+            font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            height: 100vh;
+        }
+
+        .chat-container {
+            width: 100%;
+            max-width: 600px;
+            background-color: var(--chat-bg);
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            height: 100%;
+        }
+
+        /* 头部 */
+        .chat-header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 15px 20px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .status-dot {
+            height: 10px;
+            width: 10px;
+            background-color: #2ecc71;
+            border-radius: 50%;
+            margin-right: 10px;
+            border: 2px solid white;
+        }
+
+        /* 消息区域 */
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 12px 16px;
+            border-radius: 15px;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            position: relative;
+            word-wrap: break-word;
+        }
+
+        /* 机器人消息样式 */
+        .bot-message {
+            background-color: var(--bot-msg-bg);
+            color: #333;
+            align-self: flex-start;
+            border-bottom-left-radius: 2px;
+        }
+
+        /* 用户消息样式 */
+        .user-message {
+            background-color: var(--user-msg-bg);
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 2px;
+        }
+
+        /* 按钮组样式 */
+        .button-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 5px;
+        }
+
+        /* ================= 修改区域：颜色调浅，形状保持长方形 ================= */
+
+        /* 1. 普通选项按钮 (蓝色圆弧) */
+        .option-btn {
+            background-color: transparent;
+            border: 1px solid var(--primary-color);
+            color: var(--primary-color);
+            padding: 6px 12px;
+            border-radius: 20px; /* 圆弧 */
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+        .option-btn:hover {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        /* 2. 更多按钮 (浅蓝背景 + 虚线 + 长方形) */
+        .more-btn {
+            background-color: #f0f8ff;
+            border: 1px dashed var(--primary-color);
+            color: var(--primary-color);
+            padding: 6px 12px;
+            border-radius: 4px; /* 长方形 */
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+        .more-btn:hover {
+            background-color: #e0efff;
+            border-style: solid;
+        }
+
+        /* 3. 导航按钮-返回 (浅灰背景 + 长方形) */
+        .nav-btn {
+            background-color: #f8f9fa; /* 调浅了背景色 */
+            border: 1px solid #dee2e6; /* 调浅了边框 */
+            color: #6c757d;            /* 字体改为柔和的深灰 */
+            padding: 6px 12px;
+            border-radius: 4px;        /* 长方形 */
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+        .nav-btn:hover {
+            background-color: #e2e6ea;
+            border-color: #adb5bd;
+            color: #495057;
+        }
+
+        /* 4. 导航按钮-重置 (浅红背景 + 长方形) */
+        .reset-btn {
+            background-color: #fff5f5;
+            border: 1px solid #ffc9c9;
+            color: #e03131;
+            padding: 6px 12px;
+            border-radius: 4px; /* 长方形 */
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+        .reset-btn:hover {
+            background-color: #ffe3e3;
+            border-color: #fa5252;
+        }
+        /* ================= 修改区域结束 ================= */
+
+        /* 输入区域 */
+        .input-area {
+            padding: 15px;
+            border-top: 1px solid #ddd;
+            display: flex;
+            gap: 10px;
+            background-color: #fff;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 25px;
+            outline: none;
+            font-size: 1rem;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primary-color);
+        }
+
+        button#send-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 0 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+
+        button#send-btn:hover {
+            background-color: #0056b3;
+        }
+
+        button#send-btn:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+
+        /* 简单的 Markdown 加粗渲染 */
+        strong {
+            font-weight: 700;
+        }
+
+        /* 加载动画 */
+        .typing-indicator {
+            display: none;
+            align-self: flex-start;
+            background-color: var(--bot-msg-bg);
+            padding: 10px 15px;
+            border-radius: 15px;
+            margin-bottom: 10px;
+        }
+        .typing-dot {
+            height: 8px;
+            width: 8px;
+            background-color: #999;
+            border-radius: 50%;
+            display: inline-block;
+            margin: 0 2px;
+            animation: typing 1.4s infinite ease-in-out both;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes typing {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+
+        /* 移动端适配 */
+        @media (max-width: 480px) {
+            .chat-container { height: 100%; max-width: 100%; border-radius: 0; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="chat-container">
+    <div class="chat-header">
+        <div class="status-dot"></div>
+        电路图ID查询智能助手
+    </div>
+
+    <div class="chat-messages" id="messages-box">
+        <div class="message bot-message">
+            您好！我是车辆电路图ID查询智能助手。<br>请告诉我您的需求，例如：<b>“给我一张东风天龙电路图”</b>。
+        </div>
+
+        <div class="typing-indicator" id="loading">
+            <div class="typing-dot"></div>
+            <div class="typing-dot"></div>
+            <div class="typing-dot"></div>
+        </div>
+    </div>
+
+    <div class="input-area">
+        <input type="text" id="user-input" placeholder="请输入查询内容..." autocomplete="off">
+        <button id="send-btn">发送</button>
+    </div>
+</div>
+
+<script>
+    const RASA_URL = "http://47.100.118.239:5005/webhooks/rest/webhook";
+    const SENDER_ID = "web_user_" + Math.random().toString(36).substr(2, 9);
+
+    const messagesBox = document.getElementById('messages-box');
+    const userInput = document.getElementById('user-input');
+    const sendBtn = document.getElementById('send-btn');
+    const loadingIndicator = document.getElementById('loading');
+
+    async function sendMessage(text, payload = null) {
+        if (!text && !payload) return;
+
+        addMessage(text, 'user');
+
+        const messageToSend = payload || text;
+
+        userInput.value = '';
+        userInput.focus();
+        showLoading(true);
+
+        try {
+            const response = await fetch(RASA_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    sender: SENDER_ID,
+                    message: messageToSend
+                })
+            });
+
+            const data = await response.json();
+            showLoading(false);
+
+            if (data && data.length > 0) {
+                data.forEach(msg => {
+                    if (msg.text) addMessage(msg.text, 'bot');
+                    if (msg.image) addImage(msg.image);
+                    if (msg.buttons && msg.buttons.length > 0) addButtons(msg.buttons);
+                });
+            } else {
+                addMessage("（机器人没有返回任何内容，请检查后端日志）", 'bot');
+            }
+
+        } catch (error) {
+            showLoading(false);
+            console.error("Connection Error:", error);
+            addMessage("连接服务器失败，请确认 Rasa 是否已启动并开启了 CORS。", 'bot');
+        }
+    }
+
+    function addMessage(text, sender) {
+        const div = document.createElement('div');
+        div.classList.add('message', sender === 'user' ? 'user-message' : 'bot-message');
+        let formattedText = text
+            .replace(/\n/g, '<br>')
+            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+        div.innerHTML = formattedText;
+        messagesBox.insertBefore(div, loadingIndicator);
+        scrollToBottom();
+    }
+
+    function addButtons(buttons) {
+        const btnContainer = document.createElement('div');
+        btnContainer.classList.add('button-group');
+        btnContainer.style.marginLeft = "10px";
+        btnContainer.style.marginBottom = "10px";
+
+        buttons.forEach(btn => {
+            const button = document.createElement('button');
+            button.innerText = btn.title;
+
+            // 1. "更多"
+            if (btn.title.includes("更多") || btn.title.includes("More")) {
+                button.className = 'more-btn';
+            }
+            // 2. "返回"
+            else if (btn.title.includes("返回") || btn.title.includes("上一级") || btn.title.includes("Back")) {
+                button.className = 'nav-btn';
+            }
+            // 3. "重置"
+            else if (btn.title.includes("重新") || btn.title.includes("重置")) {
+                button.className = 'reset-btn';
+            }
+            // 4. 普通选项
+            else {
+                button.className = 'option-btn';
+            }
+
+            button.onclick = () => {
+                sendMessage(btn.title, btn.payload);
+            };
+            btnContainer.appendChild(button);
+        });
+
+        messagesBox.insertBefore(btnContainer, loadingIndicator);
+        scrollToBottom();
+    }
+
+    function addImage(src) {
+        const imgContainer = document.createElement('div');
+        imgContainer.classList.add('message', 'bot-message');
+        imgContainer.style.background = "transparent";
+        imgContainer.style.padding = "0";
+
+        const img = document.createElement('img');
+        img.src = src;
+        img.style.maxWidth = "100%";
+        img.style.borderRadius = "10px";
+
+        imgContainer.appendChild(img);
+        messagesBox.insertBefore(imgContainer, loadingIndicator);
+        scrollToBottom();
+    }
+
+    function showLoading(show) {
+        loadingIndicator.style.display = show ? 'block' : 'none';
+        scrollToBottom();
+    }
+
+    function scrollToBottom() {
+        messagesBox.scrollTop = messagesBox.scrollHeight;
+    }
+
+    sendBtn.addEventListener('click', () => sendMessage(userInput.value));
+    userInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') sendMessage(userInput.value);
+    });
+</script>
+
+</body>
+</html>

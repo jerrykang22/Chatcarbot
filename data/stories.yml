@@ -1,0 +1,77 @@
+version: "3.1"
+
+stories:
+
+  # --- 1. 基础交互场景 ---
+  - story: 基础问候
+    steps:
+      - intent: greet
+      - action: utter_greet
+
+  - story: 基础告别
+    steps:
+      - intent: goodbye
+      - action: utter_goodbye
+
+  # --- 2. 搜索场景：一步到位 ---
+  # 场景：用户搜“五十铃700P电路图”，结果很少，直接出结果，不需要筛选
+  - story: 搜索直接出结果
+    steps:
+      - intent: search_resource
+      - action: action_search_circuit
+
+  # --- 3. 搜索场景：两步筛选 ---
+  # 场景：用户搜“东风天龙”，结果多 -> 选“KL” -> 出结果
+  - story: 搜索并进行一次筛选
+    steps:
+      - intent: search_resource
+      - action: action_search_circuit
+      - intent: select_option
+      - action: action_handle_selection
+
+  # --- 4. 搜索场景：多级深度筛选 (训练重点) ---
+  # 场景：搜“东风” -> 选“天龙” -> 选“电路图” -> 选“整车” -> 出结果
+  # 这个 Story 非常重要，它告诉模型：ActionHandleSelection 可能会被连续调用多次
+  - story: 搜索并进行连续多次筛选
+    steps:
+      - intent: search_resource
+      - action: action_search_circuit
+      - intent: select_option
+      - action: action_handle_selection
+      - intent: select_option
+      - action: action_handle_selection
+      - intent: select_option
+      - action: action_handle_selection
+
+  # --- 5. 意图切换场景 (高阶智能) ---
+  # 场景：用户搜了“东风”，机器人给了选项，但用户突然改主意想搜“解放”
+  # 这个 Story 训练模型学会“打断”和“重置”
+  - story: 筛选中途发起新搜索
+    steps:
+      - intent: search_resource
+      - action: action_search_circuit
+      - intent: search_resource  # 用户没有选 A/B，而是输入了新查询
+      - action: action_search_circuit
+
+  # --- 6. 混合交互场景 ---
+  # 场景：问候 -> 搜索 -> 筛选 -> 结束
+  - story: 完整流程
+    steps:
+      - intent: greet
+      - action: utter_greet
+      - intent: search_resource
+      - action: action_search_circuit
+      - intent: select_option
+      - action: action_handle_selection
+      - intent: goodbye
+      - action: utter_goodbye
+
+  # --- 7. 纠错/重新选择场景 ---
+  # 场景：用户选了一个选项，发现没结果或想选别的，又点了一次选项
+  # 实际上 select_option 触发的都是 action_handle_selection，这里强化这种循环关系
+  - story: 连续点击选项
+    steps:
+      - intent: select_option
+      - action: action_handle_selection
+      - intent: select_option
+      - action: action_handle_selection
